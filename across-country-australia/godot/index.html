@@ -106,6 +106,11 @@ body {
 		display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px;
 		padding: 24px; font: 20px/1.5 "Country", sans-serif; text-align: center;
 	}
+	#turn button {
+		min-height: 52px; padding: 0 24px; border: 3px solid #22181c; border-radius: 8px;
+		background: #e8d6a0; color: #22181c; font: inherit;
+	}
+	#turn button[hidden] { display: none; }
 	#turn i {
 		width: 56px; height: 96px; border: 4px solid #e2b468; border-radius: 12px;
 		animation: turn 3s ease-in-out infinite;
@@ -125,6 +130,27 @@ body {
 	window.addEventListener("pagehide", () => hush(true));
 	window.addEventListener("pageshow", () => hush(false));
 })();
+let went = 0;                       // when it last filled the screen
+window.fullScreen = {
+	on: () => !!document.fullscreenElement,
+	// not on an iPhone, and there's nothing to hide once it's opened from the home screen
+	can: () => !!document.fullscreenEnabled && (fullScreen.on()
+		|| !matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches),
+	go: () => document.documentElement.requestFullscreen({ navigationUI: "hide" })
+		.then(() => { went = performance.now(); }).then(() => screen.orientation.lock("landscape")).catch(() => {}),
+	// the tap that filled the screen may have been on the game's own button: once is enough
+	leave: () => performance.now() - went > 1000 && document.exitFullscreen().catch(() => {}),
+};
+// asking for a name drops out of full screen: the next tap goes back
+const next = () => document.addEventListener("touchend", () => fullScreen.on() || fullScreen.go(), { once: true, capture: true });
+const ask = window.prompt.bind(window);
+window.prompt = (...a) => {
+	const was = fullScreen.on(), said = ask(...a);
+	if (was) next();
+	return said;
+};
+// the arcade's full screen switch, kept by the site's front page
+try { if (localStorage.getItem("emusoft.fullscreen") === "1" && fullScreen.can()) next(); } catch (e) {}
 </script>
 </head>
 	<body>
@@ -144,7 +170,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"mainPack":"index-0.9.0.pck","args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index-0.9.0.pck":24074976,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"mainPack":"index-0.10.0.pck","args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index-0.10.0.pck":24344008,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -248,7 +274,16 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 }());
 		</script>
-	<div id="turn"><i></i>Turn your phone sideways to drive.</div>
+	<div id="turn"><i></i>Turn your phone sideways to drive.<button hidden>Play full screen</button></div>
+<script>
+(() => {
+	const button = document.querySelector("#turn button");
+	const show = () => { button.hidden = !fullScreen.can() || fullScreen.on(); };
+	button.addEventListener("click", fullScreen.go);
+	document.addEventListener("fullscreenchange", show);
+	show();
+})();
+</script>
 </body>
 </html>
 
