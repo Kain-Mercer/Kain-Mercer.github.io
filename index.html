@@ -152,7 +152,7 @@
     .screen{padding:10px 12px 14px}
     .hudbar{font-size:8px}
     .back{font-size:9px;padding:7px 8px}
-    .hudbar .hi{display:none}
+    .hudbar .hi,#full:not([hidden])~.credit{display:none}
     .crt h2.title{margin:12px 0 18px}
     .tiles{grid-template-columns:1fr 1fr;gap:16px 10px}
     .tile{border-width:2px;padding:4px}
@@ -257,8 +257,9 @@
    <div class="screen">
     <div class="hudbar">
       <button class="back" id="back" type="button">◀ BACK</button>
+      <button class="back" id="full" type="button" aria-pressed="false" hidden>FULL SCREEN: OFF</button>
       <span class="hi" aria-hidden="true">HI-SCORE <b>990000</b></span>
-      <span aria-hidden="true">CREDIT <b>04</b></span>
+      <span class="credit" aria-hidden="true">CREDIT <b>04</b></span>
     </div>
     <h2 class="title">SELECT GAME</h2>
 
@@ -325,6 +326,7 @@
     </div>
 
     <p class="ctl"><span class="keys">◀ ▶ CHOOSE · ENTER PLAY · ESC BACK</span><span class="touch">TAP A GAME · TAP AGAIN TO PLAY</span></p>
+    <p class="ctl" id="full-tip" hidden>IPHONE FULL SCREEN: SHARE, THEN ADD TO HOME SCREEN. PROGRESS THERE STARTS FRESH.</p>
     <footer>© Kain Mercer · EmuSoft. Progress saves in your browser.</footer>
    </div>
   </div>
@@ -531,6 +533,18 @@
     else if ((e.key === 'Enter' || e.key === ' ') && !root.classList.contains('menu-open') && !root.classList.contains('deco-open')
              && (document.activeElement === document.body || !document.activeElement)) { e.preventDefault(); open(false); }
   });
+  // full screen on phones: shared/emusoft.js carries it into the games
+  var fs = window.EmuSoft && EmuSoft.full, fsBtn = document.getElementById('full');
+  if (fs && fs.can()) {
+    var fsSay = function(){
+      fsBtn.textContent = 'FULL SCREEN: ' + (fs.wanted() ? 'ON' : 'OFF');
+      fsBtn.setAttribute('aria-pressed', fs.wanted());
+    };
+    fsBtn.addEventListener('click', function(){ fs.want(!fs.wanted()); fsSay(); });
+    fsBtn.hidden = false; fsSay();
+  } else if (/iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone) {
+    document.getElementById('full-tip').hidden = false;
+  }
   // game select: pick a tile to see its details, pick it again (or press PLAY) to start
   var tiles = [].slice.call(document.querySelectorAll('.tile'));
   var infos = [].slice.call(document.querySelectorAll('.info'));

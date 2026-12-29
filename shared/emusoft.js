@@ -95,7 +95,32 @@
   function has(id) { return !!load().items[id]; }
   function owned() { return Object.keys(load().items).filter(function (k) { return ITEMS[k]; }); }
 
+  // ---- full screen on phones: a switch on the front page, kept for every game ----
+  // Browsers only fill the screen on a tap and drop out when the page changes, so with the switch on,
+  // the first tap on each page does it. The phone's own back swipe leaves, and it isn't asked again.
+  var FULL = 'emusoft.fullscreen';
+  var full = {
+    // not on an iPhone (only videos can there), nor once it's opened from the home screen
+    can: function () {
+      return !!document.fullscreenEnabled && matchMedia('(hover:none) and (pointer:coarse)').matches &&
+        (!!document.fullscreenElement || !matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches);
+    },
+    wanted: function () { try { return localStorage.getItem(FULL) === '1'; } catch (e) { return false; } },
+    want: function (on) {
+      try { localStorage.setItem(FULL, on ? '1' : '0'); } catch (e) {}
+      if (on) full.go(); else if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    },
+    go: function () {
+      if (document.fullscreenElement) return;
+      document.documentElement.requestFullscreen({navigationUI: 'hide'}).then(function () {
+        if (!full.wanted()) return document.exitFullscreen();   // switched off by the same tap
+      }).catch(function () {});
+    }
+  };
+  if (full.wanted() && full.can()) document.addEventListener('touchend', full.go, {once: true, capture: true});
+
   window.EmuSoft = {
+    full: full,
     KEY: KEY, GAMES: GAMES, ITEMS: ITEMS,
     load: load, save: save, unlock: unlock, has: has, owned: owned, toast: toast
   };
