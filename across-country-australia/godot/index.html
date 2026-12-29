@@ -2,7 +2,7 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
 		<title>Across Country</title>
 		<style>
 html, body, #canvas {
@@ -93,7 +93,40 @@ body {
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><style>html,body{background:#2c1c18;touch-action:none;overscroll-behavior:none}</style>
-	</head>
+	<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2c201e">
+<meta name="apple-mobile-web-app-title" content="Across Country">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+@font-face { font-family: "Country"; src: url("country_bold.ttf"); }
+#turn { display: none; }
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+	#turn {
+		position: fixed; inset: 0; z-index: 10; background: #2c201e; color: #f0e2bc;
+		display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px;
+		padding: 24px; font: 20px/1.5 "Country", sans-serif; text-align: center;
+	}
+	#turn i {
+		width: 56px; height: 96px; border: 4px solid #e2b468; border-radius: 12px;
+		animation: turn 3s ease-in-out infinite;
+	}
+}
+@keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { #turn i { animation: none; transform: rotate(-90deg); } }
+</style>
+<script>
+(() => {
+	const Kind = window.AudioContext || window.webkitAudioContext;
+	if (!Kind) return;
+	const playing = [];
+	window.AudioContext = class extends Kind { constructor(...a) { super(...a); playing.push(this); } };
+	const hush = (away) => playing.forEach((c) => (away ? c.suspend() : c.resume()));
+	document.addEventListener("visibilitychange", () => hush(document.hidden));
+	window.addEventListener("pagehide", () => hush(true));
+	window.addEventListener("pageshow", () => hush(false));
+})();
+</script>
+</head>
 	<body>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
@@ -111,7 +144,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"mainPack":"index-0.8.7.pck","args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index-0.8.7.pck":2746516,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"mainPack":"index-0.9.0.pck","args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index-0.9.0.pck":24074976,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -215,6 +248,7 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 }());
 		</script>
-	</body>
+	<div id="turn"><i></i>Turn your phone sideways to drive.</div>
+</body>
 </html>
 
